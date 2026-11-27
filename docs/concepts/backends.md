@@ -41,6 +41,7 @@ visibility remains controlled by the vendor runtime.
 | NVIDIA CUDA | `klineage.backend.cuda` | `cuda` | FlashInfer with CUPTI |
 | Hygon HIP | `klineage.backend.hip` | `hip` | Current-stream device events |
 | Ascend | `klineage.backend.ascend` | `ascendc` | Current-stream device events |
+| Cambricon MLU | `klineage.backend.mlu` | `bangc` | Current-stream device events |
 
 Each backend needs its matching Python dependencies, driver and toolchain.
 Use separate evaluation services for different runtime environments. A controller
@@ -78,7 +79,20 @@ without changing the reported device architecture.
 CUDA timing uses FlashInfer's CUPTI benchmark and requires CUPTI 13 or newer.
 The default policy uses 10 warmups, 50 samples per trial, 3 trials and cold L2.
 The result retains the samples and reports the median of trial medians.
-HIP and Ascend use device events and do not support cold-L2 measurement.
+HIP, Ascend and Cambricon MLU use device events and do not support cold-L2 measurement.
+
+## BANG C implementation
+
+`MluKernel` defines the BANG C file layout: `submission/config.toml` and
+`submission/solution/kernel.mlu`, with `.cpp` host sources accepted alongside
+`.mlu` device sources. `MluBackend` builds through torch_mlu's JIT extension
+loader, which runs cncc on `.mlu` files and the C++ compiler on host sources,
+then links `torch_mlu` and `cnrt`.
+
+`MluBackend.info()` reports the device name and capability, cluster and core
+counts, memory, the Neuware root, cncc path and torch_mlu version. `BANG_ARCH`
+pins the cncc `--bang-mlu-arch` target; otherwise torch_mlu derives it from the
+visible device, and `TORCH_BANG_ARCH_LIST` selects it for device-less builds.
 
 ## Build and time a kernel locally
 
