@@ -94,6 +94,16 @@ counts, memory, the Neuware root, cncc path and torch_mlu version. `BANG_ARCH`
 pins the cncc `--bang-mlu-arch` target; otherwise torch_mlu derives it from the
 visible device, and `TORCH_BANG_ARCH_LIST` selects it for device-less builds.
 
+Tested stack: the `cambricon-base/pytorch:v25.01-torch2.5.0-torchmlu1.24.1`
+image on an MLU370 (Neuware with cncc 4.15). A naive BANG C GEMM compiled,
+passed the oracle and was timed with MLU events through `klineage.evaluate`.
+Cambricon images ship Python 3.10; KLineage needs 3.12, so run it under a 3.12
+interpreter or apply the small 3.10 compatibility patch from the deployment.
+Uninstall a stray `typing` package from the image; it shadows the standard
+library in workers, whose `PYTHONPATH` starts at the package directory.
+Images built before an MLU model's release cannot target it; pick a torch_mlu
+that lists the card's `--bang-mlu-arch`.
+
 ## Build and time a kernel locally
 
 In a configured device environment, load an authored kernel directory and pass

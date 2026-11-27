@@ -22,8 +22,10 @@ Replace `cuda` with the extra for your device; these extras are mutually exclusi
 | `mlu` | NumPy, Ninja; install PyTorch and `torch_mlu` from the Cambricon release image | Cambricon driver and Neuware with cncc |
 
 The `mlu` extra only adds NumPy and Ninja because `torch_mlu` is not on PyPI.
-Install KLineage into the release image's environment, which already holds the
-matching PyTorch and `torch_mlu`: `uv pip install '.[mlu]'` (or `pip`).
+Install KLineage into the Cambricon release image's environment, which already
+holds the matching PyTorch and `torch_mlu`: `uv pip install '.[mlu]'` (or `pip`).
+Start the image with `--device /dev/cambricon_dev<N> --device /dev/cambricon_ctl`
+and `-e MLU_VISIBLE_DEVICES=<N>`.
 
 ## Configure model access
 
