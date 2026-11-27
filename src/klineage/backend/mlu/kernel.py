@@ -112,7 +112,8 @@ class MluBackend(Backend):
     skill_root = KNOWLEDGE_ROOT / "mlu"
     kernel_type = MluKernel
     timing = timing
-    device_patterns = ("cambricon[0-9]*", "cambricon_ctl")
+    # Driver 6.x names cards cambricon_dev<N>; older releases used cambricon<N>.
+    device_patterns = ("cambricon_dev[0-9]*", "cambricon[0-9]*", "cambricon_ctl")
     bench = staticmethod(timing.bench)
 
     def info(self):
