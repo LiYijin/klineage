@@ -76,6 +76,29 @@ Finish with an accepted latest version; use `klineage.result(best_reply)`
 to append an earlier accepted job as the latest version.
 Read [bench](../bench/SKILL.md) for correctness, MLU event timing, and evidence.
 
+## Verified intrinsics on MLU370
+
+Measured with cncc 4.15 (`--bang-mlu-arch=mtp_372`, torch_mlu 1.24.1). Headers
+carry no documentation; re-verify on other releases with a patterned probe.
+
+- Declarations live in `bang_device_functions_decls.h` under
+  `$NEUWARE/lib/clang/*/include/`; grep it for names before using them.
+- `__bang_sub_scalar(dst, value, src, n)` computes `value - src`. Subtract with
+  `__bang_add_scalar(dst, src, -value, n)`.
+- `__bang_relun(dst, src, n, v)` is `max(src, v)`, not leaky ReLU. Compose
+  leaky ReLU from `__bang_maxeq_scalar` / `__bang_mineq_scalar` (the scalar
+  clamp names; `maximum_scalar` does not exist) and `__bang_mul_scalar`.
+- `__bang_reduce_sum` reduces fixed groups and leaves one partial sum per
+  group at `dst[0], dst[stride], ...`; other lanes are garbage. The stride is
+  32 for `float` and 64 for `half`. Finish with a scalar loop over the partials.
+  `__bang_max` and `__bang_argmax` do not share this layout: `__bang_max`
+  writes `dst[0]`; `__bang_argmax` returned unusable data, so scan for argmax.
+- `__bang_matmul(float*, const float*, const float*, M, K, N)` needs `src1` in
+  `__wram__` and its output layout is neither row- nor column-major. Tiled
+  scalar or outer-product loops are the predictable fallback.
+- `__bang_div` and `__bang_neg` have no float overload; use
+  `__bang_active_recip` + `__bang_mul` and `__bang_mul_scalar(-1)`.
+
 ## Profile with cnperf
 
 After correctness passes, use Cambricon's performance tool to investigate kernel
